@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Informe radiológico de adenocarcinoma de páncreas – RSNA/NCCN 2025</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+:root{
+ --ok:#16a34a;--warn:#f59e0b;--bad:#dc2626;--soft:#f8fafc;
+}
+.toggle{width:44px;height:24px;border-radius:9999px;display:inline-flex;align-items:center;padding:2px;cursor:pointer;transition:.2s}
+.toggle.on{background:#22c55e}
+.toggle.off{background:#94a3b8}
+.toggle-dot{width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s}
+.toggle.on .toggle-dot{transform:translateX(20px)}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:1rem;padding:1rem;margin-bottom:1rem}
+.tab-button[aria-selected="true"]{background:#e0f2fe;border-color:#38bdf8;color:#0c4a6e;font-weight:600}
+.small-hint{font-size:.8rem;color:#475569}
+pre{white-space:pre-wrap}
+footer{color:#6b7280;font-size:.8rem;text-align:center;margin-top:2rem}
+.yn-group{display:flex;gap:.5rem}
+.yn-btn{border:1px solid #cbd5e1;border-radius:.5rem;padding:.25rem .75rem;font-size:.875rem;color:#334155;background:#fff}
+.yn-btn.active{background:#0284c7;color:#fff;border-color:#0284c7}
+.banner{display:none}
+.banner.show{display:block}
+.req-asterisk::after{content:" *"; color:#dc2626; font-weight:600}
+</style>
+</head>
+<body class="bg-[var(--soft)] text-slate-800 font-sans">
+<main class="max-w-6xl mx-auto p-4">
+
+<header class="mb-6">
+  <h1 class="text-2xl font-bold mb-2">Informe radiológico de adenocarcinoma de páncreas – RSNA/NCCN 2025</h1>
+  <p class="text-sm text-slate-600 mb-4">Aplicación local (sin servidor). Complete las pestañas 1–4 y luego la 5 para calcular la resecabilidad.</p>
+</header>
+
+<!-- DATOS PACIENTE -->
+<section class="card">
+  <div class="flex items-center justify-between">
+    <h2 class="font-semibold mb-3">Datos del paciente</h2>
+    <span class="small-hint">Terminología estandarizada según RSNA/RadLex</span>
+  </div>
+  <div class="grid md:grid-cols-4 gap-4">
+    <input id="pNombre" placeholder="Nombre *" class="border rounded p-1"/>
+    <input id="pApellidos" placeholder="Apellidos *" class="border rounded p-1"/>
+    <select id="pSexo" class="border rounded p-1">
+      <option value="">Sexo</option><option>Masculino</option><option>Femenino</option><option>Otro/No especificado</option>
+    </select>
+    <input id="pFechaNac" type="date" class="border rounded p-1" title="Fecha de nacimiento"/>
+  </div>
+  <div class="flex gap-2 mt-3">
+    <button id="btnNuevo" class="px-3 py-1 bg-sky-600 text-white rounded">Nuevo paciente</button>
+    <label class="px-3 py-1 bg-gray-200 rounded cursor-pointer">
+      Importar JSON
+      <input type="file" id="fileImport" class="hidden" accept="application/json">
+    </label>
+  </div>
+</section>
+
+<!-- NAV PESTAÑAS -->
+<nav class="mb-1 flex flex-wrap gap-2">
+  <button class="tab-button border px-3 py-1 rounded" data-tab="1" aria-selected="true">1 Morfología</button>
+  <button class="tab-button border px-3 py-1 rounded" data-tab="2">2 Arterial</button>
+  <button class="tab-button border px-3 py-1 rounded" data-tab="3">3 Venosa</button>
+  <button class="tab-button border px-3 py-1 rounded" data-tab="4">4 Extrapancreática</button>
+  <button class="tab-button border px-3 py-1 rounded" data-tab="5">5 Resecabilidad</button>
+</nav>
+<p class="small-hint italic mb-3">* campo obligatorio</p>
+
+<!-- PANEL MORFOLÓGICO -->
+<div id="tab1" class="card">
+  <h3 class="font-semibold mb-2">1. Evaluación Morfológica</h3>
+  <div class="grid md:grid-cols-2 gap-4">
+    <label class="block">
+      <span class="block text-sm mb-1 req-asterisk">Localización</span>
+      <select id="morf_loc" class="border rounded p-1 w-full" title="Localización">
+        <option value="">—</option>
+        <option value="Cabeza">Cabeza</option>
+        <option value="Cuello">Cuello</option>
+        <option value="Cuerpo">Cuerpo</option>
+        <option value="Cola">Cola</option>
+      </select>
+    </label>
+
+    <label class="block">
+      <span class="block text-sm mb-1">Atenuación</span>
+      <select id="morf_att" class="border rounded p-1 w-full" title="Atenuación">
+        <option value="">—</option>
+        <option value="Hipoatenuante">Hipoatenuante</option>
+        <option value="Isoatenuante">Isoatenuante</option>
+        <option value="Hiperatenuante">Hiperatenuante</option>
+      </select>
+    </label>
+
+    <input id="morf_tam" type="number" step="0.1" placeholder="Tamaño (cm)" class="border rounded p-1"/>
+
+    <div class="flex justify-between items-center">
+      <span>Dilatación ducto pancreático (RSNA/RadLex)</span>
+      <div class="toggle off" data-t="morf_dp"><div class="toggle-dot"></div></div>
+    </div>
+    <div class="flex justify-between items-center">
+      <span>Dilatación vía biliar (RSNA/RadLex)</span>
+      <div class="toggle off" data-t="morf_vb"><div class="toggle-dot"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- PANEL ARTERIAL -->
+<div id="tab2" class="card hidden">
+  <h3 class="font-semibold mb-2">2. Evaluación Arterial</h3>
+  <p class="text-sm text-slate-600 mb-2">Contacto ≤180° → Borderline; &gt;180° → Localmente avanzado (irresecable).</p>
+  <div class="grid md:grid-cols-3 gap-4">
+    <div>
+      <label for="art_sma" class="block text-sm font-medium mb-1 req-asterisk">SMA (a. mesentérica superior)</label>
+      <select id="art_sma" class="border rounded p-1 w-full">
+        <option value="">—</option>
+        <option>≤180°</option>
+        <option>&gt;180°</option>
+        <option>none</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="art_ca" class="block text-sm font-medium mb-1 req-asterisk">CA (eje celíaco)</label>
+      <select id="art_ca" class="border rounded p-1 w-full">
+        <option value="">—</option>
+        <option>≤180°</option>
+        <option>&gt;180°</option>
+        <option>none</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="art_cha" class="block text-sm font-medium mb-1 req-asterisk">CHA (a. hepática común)</label>
+      <select id="art_cha" class="border rounded p-1 w-full">
+        <option value="">—</option>
+        <option>≤180°</option>
+        <option>&gt;180°</option>
+        <option>none</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<!-- PANEL VENOSA -->
+<div id="tab3" class="card hidden">
+  <h3 class="font-semibold mb-2">3. Evaluación Venosa</h3>
+  <p class="text-sm text-slate-600 mb-2">Compromiso venoso &gt;180° u “Oclusión” → Borderline.</p>
+  <div class="grid md:grid-cols-2 gap-4">
+    <div>
+      <label for="ven_mpv" class="block text-sm font-medium mb-1 req-asterisk">MPV (vena porta principal)</label>
+      <select id="ven_mpv" class="border rounded p-1 w-full">
+        <option value="">—</option>
+        <option>≤180°</option>
+        <option>&gt;180°</option>
+        <option>Oclusión</option>
+        <option>none</option>
+      </select>
+    </div>
+    <div>
+      <label for="ven_smv" class="block text-sm font-medium mb-1 req-asterisk">SMV (vena mesentérica superior)</label>
+      <select id="ven_smv" class="border rounded p-1 w-full">
+        <option value="">—</option>
+        <option>≤180°</option>
+        <option>&gt;180°</option>
+        <option>Oclusión</option>
+        <option>none</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<!-- PANEL EXTRAPANCREÁTICO (Sí/No con respuesta obligatoria) -->
+<div id="tab4" class="card hidden">
+  <h3 class="font-semibold mb-2">4. Evaluación Extrapancreática</h3>
+  <div class="grid md:grid-cols-2 gap-4">
+    <div>
+      <div class="mb-1 text-sm font-medium req-asterisk">Metástasis hepáticas</div>
+      <div class="yn-group" data-yn="extra_hep">
+        <button type="button" class="yn-btn" data-val="yes">Sí</button>
+        <button type="button" class="yn-btn" data-val="no">No</button>
+      </div>
+    </div>
+    <div>
+      <div class="mb-1 text-sm font-medium req-asterisk">Metástasis peritoneales</div>
+      <div class="yn-group" data-yn="extra_peri">
+        <button type="button" class="yn-btn" data-val="yes">Sí</button>
+        <button type="button" class="yn-btn" data-val="no">No</button>
+      </div>
+    </div>
+    <div>
+      <div class="mb-1 text-sm font-medium req-asterisk">Ganglios aumentados (&gt;1 cm, morf. sospechosa)</div>
+      <div class="yn-group" data-yn="extra_nodes">
+        <button type="button" class="yn-btn" data-val="yes">Sí</button>
+        <button type="button" class="yn-btn" data-val="no">No</button>
+      </div>
+    </div>
+    <div>
+      <div class="mb-1 text-sm font-medium req-asterisk">Invasión de órganos vecinos</div>
+      <div class="yn-group" data-yn="extra_org">
+        <button type="button" class="yn-btn" data-val="yes">Sí</button>
+        <button type="button" class="yn-btn" data-val="no">No</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PANEL RESECABILIDAD -->
+<div id="tab5" class="card hidden">
+  <h3 class="font-semibold mb-3">5. Resecabilidad</h3>
+
+  <!-- Banner validación -->
+  <div id="reqBanner" class="banner mb-4">
+    <div class="rounded-lg border border-amber-300 bg-amber-50 text-amber-800 px-4 py-3">
+      ⚠️ Es necesario cumplimentar los <strong>campos obligatorios</strong> para poder realizar la evaluación de resecabilidad y crear el informe.
+    </div>
+  </div>
+
+  <div class="overflow-x-auto mb-4">
+    <table class="min-w-full border text-sm">
+      <thead><tr class="bg-slate-100"><th class="border px-3 py-2 text-left">Criterio (determinista)</th><th class="border px-3 py-2 text-left">Categoría</th></tr></thead>
+      <tbody>
+        <tr><td class="border px-3 py-2">Metástasis hepáticas o peritoneales</td><td class="border px-3 py-2"><span class="px-2 py-1 rounded text-white" style="background:var(--bad)">🔴 Metastásico (irresecable)</span></td></tr>
+        <tr><td class="border px-3 py-2">Contacto arterial ≤180° (SMA/CHA o CA según localización)</td><td class="border px-3 py-2"><span class="px-2 py-1 rounded" style="background:var(--warn);color:#111827">🟠 Borderline</span></td></tr>
+        <tr><td class="border px-3 py-2">Contacto arterial &gt;180° según localización</td><td class="border px-3 py-2"><span class="px-2 py-1 rounded text-white" style="background:var(--bad)">🔴 Localmente avanzado (irresecable)</span></td></tr>
+        <tr><td class="border px-3 py-2">Compromiso venoso &gt;180° u “Oclusión” (MPV/SMV)</td><td class="border px-3 py-2"><span class="px-2 py-1 rounded" style="background:var(--warn);color:#111827">🟠 Borderline</span></td></tr>
+        <tr><td class="border px-3 py-2">Ninguno de los anteriores</td><td class="border px-3 py-2"><span class="px-2 py-1 rounded text-white" style="background:var(--ok)">🟢 Resectable</span></td></tr>
+      </tbody>
+    </table>
+    <p class="small-hint text-center mt-3 italic">Clasificación conforme a NCCN Guidelines v2.2025.<br>Las categorías “Localmente avanzado” y “Metastásico” se consideran irresecables.</p>
+  </div>
+
+  <div class="flex flex-wrap gap-2 mb-3 justify-center">
+    <button id="btnEval" class="px-3 py-1 bg-sky-600 text-white rounded">🩻 Evaluar resecabilidad</button>
+    <button id="btnInforme" class="px-3 py-1 bg-gray-200 rounded">🧾 Generar informe (.txt)</button>
+    <a id="btnTxt" class="hidden px-3 py-1 bg-green-600 text-white rounded" download>Descargar .txt</a>
+    <a id="btnJson" class="hidden px-3 py-1 bg-emerald-700 text-white rounded" download>💾 Exportar JSON</a>
+  </div>
+  <div id="resultado" class="hidden card"></div>
+</div>
+
+<footer>
+  <p>Versión 1.0 — octubre 2025 · Desarrollado en entorno RSNA/NCCN 2025 por Javier Salinas Gómez</p>
+</footer>
+
+</main>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
+
+// Tabs
+function showTab(n){$$('.tab-button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab==n));$$('[id^="tab"]').forEach(p=>p.classList.toggle('hidden',p.id!=='tab'+n));}
+$$('.tab-button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+
+// Toggles (para ductos)
+function initToggles(){$$('.toggle').forEach(t=>t.onclick=()=>{t.classList.toggle('on');t.classList.toggle('off');});}
+function setToggle(k,v){const t=$('[data-t="'+k+'"]');if(!t)return;t.classList.toggle('on',!!v);t.classList.toggle('off',!v);}
+function valToggle(k){return $('[data-t="'+k+'"]').classList.contains('on');}
+
+// Sí/No obligatorios (extrapancreático)
+const ynState={};
+function initYN(){
+  $$('.yn-group').forEach(g=>{
+    g.addEventListener('click',e=>{
+      const btn=e.target.closest('.yn-btn'); if(!btn) return;
+      const key=g.dataset.yn, val=btn.dataset.val;
+      ynState[key]= (val==='yes');
+      g.querySelectorAll('.yn-btn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+    });
+  });
+}
+function setYN(key, boolVal){
+  const g=$(`.yn-group[data-yn="${key}"]`); if(!g) return;
+  ynState[key]=!!boolVal;
+  g.querySelectorAll('.yn-btn').forEach(b=>{
+    const isYes = b.dataset.val==='yes';
+    b.classList.toggle('active', isYes===!!boolVal);
+  });
+}
+function getYNUndefined(key){ return ynState.hasOwnProperty(key) ? ynState[key] : undefined; }
+
+// Helpers
+function pad2(n){return String(n).padStart(2,'0');}
+function tsParts(d=new Date()){const y=d.getFullYear(),m=pad2(d.getMonth()+1),day=pad2(d.getDate()),H=pad2(d.getHours()),M=pad2(d.getMinutes());return{stamp:`${y}${m}${day}_${H}${M}`,iso:d.toISOString()};}
+
+// Datos
+function getData(){return{
+ pac:{nom:$('#pNombre').value,ape:$('#pApellidos').value,sex:$('#pSexo').value,fn:$('#pFechaNac').value},
+ morf:{loc:$('#morf_loc').value,att:$('#morf_att').value,tam:parseFloat($('#morf_tam').value)||0,dp:valToggle('morf_dp'),vb:valToggle('morf_vb')},
+ art:{sma:$('#art_sma').value,ca:$('#art_ca').value,cha:$('#art_cha').value},
+ ven:{mpv:$('#ven_mpv').value,smv:$('#ven_smv').value},
+ extra:{hep:getYNUndefined('extra_hep'),peri:getYNUndefined('extra_peri'),nodes:getYNUndefined('extra_nodes'),org:getYNUndefined('extra_org')}
+};}
+function setData(d){
+  // paciente
+  $('#pNombre').value=d.pac?.nom||"";$('#pApellidos').value=d.pac?.ape||"";$('#pSexo').value=d.pac?.sex||"";$('#pFechaNac').value=d.pac?.fn||"";
+  // morf
+  $('#morf_loc').value=d.morf?.loc||"";$('#morf_att').value=d.morf?.att||"";$('#morf_tam').value=d.morf?.tam??"";
+  setToggle('morf_dp',!!d.morf?.dp);setToggle('morf_vb',!!d.morf?.vb);
+  // arterial
+  $('#art_sma').value=d.art?.sma||"";$('#art_ca').value=d.art?.ca||"";$('#art_cha').value=d.art?.cha||"";
+  // venosa
+  $('#ven_mpv').value=d.ven?.mpv||"";$('#ven_smv').value=d.ven?.smv||"";
+  // extrapancreático (Sí/No)
+  if (typeof d.extra?.hep === 'boolean') setYN('extra_hep', d.extra.hep);
+  if (typeof d.extra?.peri === 'boolean') setYN('extra_peri', d.extra.peri);
+  if (typeof d.extra?.nodes === 'boolean') setYN('extra_nodes', d.extra.nodes);
+  if (typeof d.extra?.org === 'boolean') setYN('extra_org', d.extra.org);
+}
+
+// Validación de obligatorios
+function camposObligatoriosFaltantes(d){
+  const faltan=[];
+  if(!d.pac.nom) faltan.push("Nombre");
+  if(!d.pac.ape) faltan.push("Apellidos");
+  if(!d.morf.loc) faltan.push("Localización morfológica");
+  if(!d.art.sma) faltan.push("Arterial: SMA");
+  if(!d.art.ca)  faltan.push("Arterial: CA");
+  if(!d.art.cha) faltan.push("Arterial: CHA");
+  if(!d.ven.mpv) faltan.push("Venosa: MPV");
+  if(!d.ven.smv) faltan.push("Venosa: SMV");
+  // Sí/No obligatorios:
+  if(typeof d.extra.hep  === 'undefined') faltan.push("Metástasis hepáticas (Sí/No)");
+  if(typeof d.extra.peri === 'undefined') faltan.push("Metástasis peritoneales (Sí/No)");
+  if(typeof d.extra.nodes=== 'undefined') faltan.push("Ganglios aumentados (Sí/No)");
+  if(typeof d.extra.org  === 'undefined') faltan.push("Invasión de órganos vecinos (Sí/No)");
+  return faltan;
+}
+
+// Clasificador (NCCN 2025 con ≤180° → Borderline)
+function clasificar(d){
+  if(d.extra.hep||d.extra.peri) return{cat:'Metastásico',color:'var(--bad)',why:'Metástasis hepáticas o peritoneales (irresecable)'};
+  const loc=(d.morf.loc||'').toLowerCase();
+  const esCabezaCuello=['cabeza','cuello'].includes(loc);
+  const esCuerpoCola=['cuerpo','cola'].includes(loc);
+  if(esCabezaCuello){
+    if(d.art.sma==='>180°'||d.art.cha==='>180°')return{cat:'Localmente avanzado',color:'var(--bad)',why:'>180° SMA/CHA'};
+    if(d.art.sma==='≤180°'||d.art.cha==='≤180°')return{cat:'Borderline',color:'var(--warn)',why:'≤180° SMA/CHA'};
+  }
+  if(esCuerpoCola){
+    if(d.art.ca==='>180°')return{cat:'Localmente avanzado',color:'var(--bad)',why:'>180° CA'};
+    if(d.art.ca==='≤180°')return{cat:'Borderline',color:'var(--warn)',why:'≤180° CA'};
+  }
+  if(!esCabezaCuello&&!esCuerpoCola){
+    if(['>180°'].includes(d.art.sma)||['>180°'].includes(d.art.ca)||['>180°'].includes(d.art.cha))
+      return{cat:'Localmente avanzado',color:'var(--bad)',why:'>180° arterial'};
+    if(['≤180°'].includes(d.art.sma)||['≤180°'].includes(d.art.ca)||['≤180°'].includes(d.art.cha))
+      return{cat:'Borderline',color:'var(--warn)',why:'≤180° arterial'};
+  }
+  const venComp=(d.ven.mpv==='>180°'||d.ven.mpv==='Oclusión')||(d.ven.smv==='>180°'||d.ven.smv==='Oclusión');
+  if(venComp)return{cat:'Borderline',color:'var(--warn)',why:'Compromiso venoso'};
+  return{cat:'Resectable',color:'var(--ok)',why:'Sin criterios de irresecabilidad ni borderline'};
+}
+
+function generarTexto(d,r){
+  let t=`INFORME RADIOLÓGICO DE ADENOCARCINOMA DE PÁNCREAS\n\n`;
+  t+=`Paciente: ${d.pac.nom||""} ${d.pac.ape||""}\nSexo: ${d.pac.sex||""}  Nacimiento: ${d.pac.fn||""}\n\n`;
+  t+=`--- MORFOLOGÍA (RSNA/RadLex) ---\n`;
+  t+=`Localización: ${d.morf.loc||"—"}\nTamaño: ${d.morf.tam||0} cm\n`;
+  t+=`Atenuación: ${d.morf.att||"—"}\n`;
+  t+=`Dilatación ducto pancreático: ${d.morf.dp?"Sí":"No"}\n`;
+  t+=`Dilatación vía biliar: ${d.morf.vb?"Sí":"No"}\n\n`;
+  t+=`--- ARTERIAL ---\nSMA: ${d.art.sma||"—"}  CA: ${d.art.ca||"—"}  CHA: ${d.art.cha||"—"}\n\n`;
+  t+=`--- VENOSA ---\nMPV: ${d.ven.mpv||"—"}  SMV: ${d.ven.smv||"—"}\n\n`;
+  t+=`--- EXTRAPANCREÁTICO ---\nMetástasis hepáticas: ${d.extra.hep?"Sí":"No"}  Peritoneales: ${d.extra.peri?"Sí":"No"}\n`;
+  t+=`Ganglios sospechosos: ${d.extra.nodes?"Sí":"No"}  Invasión órganos: ${d.extra.org?"Sí":"No"}\n\n`;
+  t+=`--- CLASIFICACIÓN NCCN 2025 ---\n${r.cat.toUpperCase()} (${r.why})\n`;
+  t+=`Nota: “Localmente avanzado” y “Metastásico” son irresecables.\n\n`;
+  t+=`--- BIBLIOGRAFÍA ---\n1. Al-Hawary MM et al. Radiology 2014;270:248-260.\n2. NCCN Guidelines v2.2025 Pancreatic Adenocarcinoma.\n`;
+  return t;
+}
+
+function evaluarMostrar(){
+  const d=getData();
+  // Validación
+  const faltan=camposObligatoriosFaltantes(d);
+  const banner=$("#reqBanner");
+  if(faltan.length){
+    banner.classList.add('show');
+    console.warn("Faltan campos obligatorios:", faltan);
+    return {d:null,r:null, faltan};
+  } else {
+    banner.classList.remove('show');
+  }
+  const r=clasificar(d);
+  const box=$('#resultado');
+  box.innerHTML=`<div class='font-bold mb-2' style='color:${r.color}'>${r.cat}</div><div class='text-sm text-slate-600'>${r.why}</div>`;
+  box.classList.remove('hidden');
+  return {d,r,faltan:[]};
+}
+
+// Export helpers
+function nombreArchivos(d){
+  const {stamp}=tsParts(new Date());
+  const ape=(d.pac.ape||"Paciente").replace(/\s+/g,'_');
+  const nom=(d.pac.nom||"").replace(/\s+/g,'_');
+  const base=`Informe_${ape}_${nom}_${stamp}`;
+  return {txt:`${base}.txt`, json:`${base}.json`};
+}
+function exportTxt(txt,n){const blob=new Blob([txt],{type:'text/plain'});const url=URL.createObjectURL(blob);const a=$('#btnTxt');a.href=url;a.download=n;a.classList.remove('hidden');}
+function exportJson(obj,n){const blob=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=$('#btnJson');a.href=url;a.download=n;a.classList.remove('hidden');}
+
+// Eventos
+$('#btnEval').onclick=()=>{evaluarMostrar();};
+$('#btnInforme').onclick=()=>{
+  const {d,r,faltan}=evaluarMostrar();
+  if(!d){ return; }
+  const txt=generarTexto(d,r);
+  const f=nombreArchivos(d);
+  $('#resultado').innerHTML=`<div class='font-bold mb-2' style='color:${r.color}'>${r.cat}</div><pre class='text-sm'>${txt}</pre>`;
+  exportTxt(txt,f.txt);
+  exportJson({...d,clasificacion:r,informe:txt,timestamp:tsParts().iso},f.json);
+};
+$('#btnNuevo').onclick=()=>location.reload();
+
+// Importación JSON → auto-evaluar y mostrar tab 5
+$('#fileImport').onchange=e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try{
+      const o=JSON.parse(ev.target.result);
+      const d={
+        pac:o.pac||{},
+        morf:o.morf||{},
+        art:o.art||{},
+        ven:o.ven||{},
+        extra:o.extra||{}
+      };
+      ['sma','ca','cha'].forEach(k=>{ if(d.art && !d.art[k]) d.art[k]=''; });
+      ['mpv','smv'].forEach(k=>{ if(d.ven && !d.ven[k]) d.ven[k]=''; });
+      setData(d);
+      showTab('5');
+      const res=evaluarMostrar();
+      if(o.informe && res.d){
+        $('#resultado').innerHTML=`<div class='font-bold mb-2' style='color:${res.r.color}'>${res.r.cat}</div><pre class='text-sm'>${o.informe}</pre>`;
+        const fN=nombreArchivos(res.d);
+        exportTxt(o.informe,fN.txt);
+        exportJson({...res.d,clasificacion:res.r,informe:o.informe,timestamp:o.timestamp||tsParts().iso},fN.json);
+      } else {
+        $('#btnTxt').classList.add('hidden');
+        $('#btnJson').classList.add('hidden');
+      }
+      alert("JSON importado. Revise el banner si faltan campos obligatorios.");
+    }catch{
+      alert("JSON no válido.");
+    }
+  };
+  reader.readAsText(f);
+  e.target.value="";
+};
+
+// Init
+function init(){showTab('1');initToggles();initYN();}
+document.addEventListener('DOMContentLoaded', init);
+</script>
+
+</body>
+</html>
